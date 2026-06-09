@@ -2,10 +2,16 @@ import { useMemo } from 'react';
 import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
 import { getHoursLabel } from '@/utils/dateUtils';
+import { Statistics } from '@/types';
 
-const HourChart = () => {
+interface HourChartProps {
+  statistics?: Statistics | null;
+}
+
+const HourChart = ({ statistics: propStatistics }: HourChartProps) => {
   const { currentTheme } = useTheme();
-  const statistics = useChatStore(state => state.statistics);
+  const storeStatistics = useChatStore(state => state.statistics);
+  const statistics = propStatistics !== undefined ? propStatistics : storeStatistics;
 
   const chartData = useMemo(() => {
     if (!statistics) return [];

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
 import { formatDateCN, getMonthName, getWeekdayName } from '@/utils/dateUtils';
-import { DayStats } from '@/types';
+import { DayStats, Statistics, ChatData } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface HoverInfo {
@@ -15,11 +15,20 @@ interface HoverInfo {
   isMostSilent: boolean;
 }
 
-const ClimateGrid = () => {
+interface ClimateGridProps {
+  chatData?: ChatData | null;
+  statistics?: Statistics | null;
+  dayStats?: Record<string, DayStats>;
+}
+
+const ClimateGrid = ({ chatData: propChatData, statistics: propStatistics, dayStats: propDayStats }: ClimateGridProps) => {
   const { currentTheme } = useTheme();
   const navigate = useNavigate();
-  const chatData = useChatStore(state => state.chatData);
-  const statistics = useChatStore(state => state.statistics);
+  const storeChatData = useChatStore(state => state.chatData);
+  const storeStatistics = useChatStore(state => state.statistics);
+  const chatData = propChatData !== undefined ? propChatData : storeChatData;
+  const statistics = propStatistics !== undefined ? propStatistics : storeStatistics;
+  const dayStats = propDayStats !== undefined ? propDayStats : chatData?.dayStats;
   const selectMonth = useChatStore(state => state.selectMonth);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
 
@@ -29,7 +38,7 @@ const ClimateGrid = () => {
   }, [chatData]);
 
   const { weeks, monthLabels } = useMemo(() => {
-    if (!chatData) return { weeks: [], monthLabels: [] };
+    if (!chatData || !dayStats) return { weeks: [], monthLabels: [] };
 
     const startDate = new Date(chatData.startDate);
     const endDate = new Date(chatData.endDate);
@@ -43,7 +52,7 @@ const ClimateGrid = () => {
       const dateKey = formatDateKey(d);
       days.push({
         date: new Date(d),
-        dayStats: chatData.dayStats[dateKey]
+        dayStats: dayStats[dateKey]
       });
     }
 
@@ -76,7 +85,7 @@ const ClimateGrid = () => {
     });
 
     return { weeks, monthLabels };
-  }, [chatData, year]);
+  }, [chatData, dayStats, year]);
 
   const formatDateKey = (date: Date): string => {
     const y = date.getFullYear();

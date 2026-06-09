@@ -1,9 +1,45 @@
-import { ChatData, Statistics, DayStats, MonthSummary, WordItem } from '@/types';
+import { ChatData, Statistics, DayStats, MonthSummary, WordItem, Message } from '@/types';
 import { formatDate, getDaysInMonth } from './dateUtils';
 import { extractWords, countWordFrequency, getTopWords } from './wordSegment';
 
-export const calculateStatistics = (chatData: ChatData): Statistics => {
-  const { messages, dayStats } = chatData;
+const filterMessagesByParticipant = (
+  messages: Message[],
+  participant: string | null
+): Message[] => {
+  if (!participant) return messages;
+  return messages.filter(msg => msg.sender === participant);
+};
+
+const buildDayStats = (messages: Message[]): Record<string, DayStats> => {
+  const dayStats: Record<string, DayStats> = {};
+  
+  for (const msg of messages) {
+    const date = formatDate(new Date(msg.timestamp));
+    if (!dayStats[date]) {
+      dayStats[date] = {
+        date,
+        messageCount: 0,
+        wordCount: 0,
+        senders: {}
+      };
+    }
+    dayStats[date].messageCount++;
+    dayStats[date].senders[msg.sender] = (dayStats[date].senders[msg.sender] || 0) + 1;
+    
+    if (msg.type === 'text') {
+      dayStats[date].wordCount += msg.content.replace(/\s/g, '').length;
+    }
+  }
+  
+  return dayStats;
+};
+
+export const calculateStatistics = (
+  chatData: ChatData,
+  participant: string | null = null
+): Statistics => {
+  const messages = filterMessagesByParticipant(chatData.messages, participant);
+  const dayStats = buildDayStats(messages);
   
   let totalMessages = 0;
   let totalWords = 0;
@@ -93,8 +129,13 @@ const calculateStreaks = (dayStats: Record<string, DayStats>): { longestStreak: 
   return { longestStreak, currentStreak: finalCurrentStreak };
 };
 
-export const calculateWordCloud = (chatData: ChatData, limit: number = 100): WordItem[] => {
-  const allText = chatData.messages
+export const calculateWordCloud = (
+  chatData: ChatData,
+  limit: number = 100,
+  participant: string | null = null
+): WordItem[] => {
+  const messages = filterMessagesByParticipant(chatData.messages, participant);
+  const allText = messages
     .filter(m => m.type === 'text')
     .map(m => m.content)
     .join(' ');
@@ -108,12 +149,14 @@ export const calculateWordCloud = (chatData: ChatData, limit: number = 100): Wor
 export const calculateMonthSummary = (
   chatData: ChatData,
   year: number,
-  month: number
+  month: number,
+  participant: string | null = null
 ): MonthSummary | null => {
   const monthStart = new Date(year, month, 1);
   const monthEnd = new Date(year, month + 1, 0);
   
-  const monthMessages = chatData.messages.filter(msg => {
+  const messages = filterMessagesByParticipant(chatData.messages, participant);
+  const monthMessages = messages.filter(msg => {
     const msgDate = new Date(msg.timestamp);
     return msgDate >= monthStart && msgDate <= monthEnd;
   });

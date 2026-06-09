@@ -3,10 +3,16 @@ import WordCloud2 from 'wordcloud';
 import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
 import { cn } from '@/lib/utils';
+import { WordItem } from '@/types';
 
-const WordCloud = () => {
+interface WordCloudProps {
+  wordCloudData?: WordItem[];
+}
+
+const WordCloud = ({ wordCloudData: propWordCloudData }: WordCloudProps) => {
   const { currentTheme } = useTheme();
-  const wordCloudData = useChatStore(state => state.wordCloudData);
+  const storeWordCloudData = useChatStore(state => state.wordCloudData);
+  const wordCloudData = propWordCloudData !== undefined ? propWordCloudData : storeWordCloudData;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 

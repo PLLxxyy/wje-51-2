@@ -2,10 +2,16 @@ import { useMemo } from 'react';
 import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
 import { cn } from '@/lib/utils';
+import { WordItem } from '@/types';
 
-const WordList = () => {
+interface WordListProps {
+  wordCloudData?: WordItem[];
+}
+
+const WordList = ({ wordCloudData: propWordCloudData }: WordListProps) => {
   const { currentTheme } = useTheme();
-  const wordCloudData = useChatStore(state => state.wordCloudData);
+  const storeWordCloudData = useChatStore(state => state.wordCloudData);
+  const wordCloudData = propWordCloudData !== undefined ? propWordCloudData : storeWordCloudData;
 
   const topWords = useMemo(() => {
     return wordCloudData

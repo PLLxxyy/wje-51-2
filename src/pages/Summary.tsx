@@ -6,6 +6,7 @@ import { calculateMonthSummary } from '@/utils/statistics';
 import MonthSelector from '@/components/summary/MonthSelector';
 import SummaryCard from '@/components/summary/SummaryCard';
 import ShareButton from '@/components/summary/ShareButton';
+import ParticipantFilter from '@/components/ParticipantFilter';
 import { getMonthName } from '@/utils/dateUtils';
 
 const Summary = () => {
@@ -13,6 +14,7 @@ const Summary = () => {
   const navigate = useNavigate();
   const chatData = useChatStore(state => state.chatData);
   const selectedMonth = useChatStore(state => state.selectedMonth);
+  const selectedParticipant = useChatStore(state => state.selectedParticipant);
   const selectMonth = useChatStore(state => state.selectMonth);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -40,8 +42,8 @@ const Summary = () => {
 
   const summary = useMemo(() => {
     if (!chatData) return null;
-    return calculateMonthSummary(chatData, year, month);
-  }, [chatData, year, month]);
+    return calculateMonthSummary(chatData, year, month, selectedParticipant);
+  }, [chatData, year, month, selectedParticipant]);
 
   const handleSelect = (y: number, m: number) => {
     setYear(y);
@@ -53,22 +55,29 @@ const Summary = () => {
     return null;
   }
 
+  const displayParticipants = selectedParticipant 
+    ? [selectedParticipant] 
+    : chatData.participants;
+
   return (
     <div 
       className="min-h-screen py-8 px-4 sm:px-6 lg:px-8"
       style={{ backgroundColor: currentTheme.colors.bg }}
     >
       <div className="max-w-4xl mx-auto space-y-6">
-        <div>
-          <h1 
-            className="text-3xl font-bold mb-2"
-            style={{ color: currentTheme.colors.text }}
-          >
-            月度摘要
-          </h1>
-          <p style={{ color: currentTheme.colors.textSecondary }}>
-            选择月份，生成专属的聊天摘要卡片
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <h1 
+              className="text-3xl font-bold mb-2"
+              style={{ color: currentTheme.colors.text }}
+            >
+              月度摘要
+            </h1>
+            <p style={{ color: currentTheme.colors.textSecondary }}>
+              选择月份，生成专属的聊天摘要卡片
+            </p>
+          </div>
+          <ParticipantFilter />
         </div>
 
         <MonthSelector 
@@ -82,11 +91,11 @@ const Summary = () => {
             <SummaryCard
               ref={cardRef}
               summary={summary}
-              participants={chatData.participants}
+              participants={displayParticipants}
             />
             <ShareButton 
               targetRef={cardRef}
-              filename={`${year}年${getMonthName(month)}聊天摘要`}
+              filename={`${year}年${getMonthName(month)}${selectedParticipant ? `-${selectedParticipant}` : ''}聊天摘要`}
             />
           </>
         ) : (
@@ -95,7 +104,7 @@ const Summary = () => {
             style={{ backgroundColor: currentTheme.colors.cardBg }}
           >
             <p style={{ color: currentTheme.colors.textSecondary }}>
-              这个月还没有聊天记录哦
+              {selectedParticipant ? `${selectedParticipant} 这个月还没有聊天记录哦` : '这个月还没有聊天记录哦'}
             </p>
           </div>
         )}

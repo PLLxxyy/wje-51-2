@@ -3,10 +3,16 @@ import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
 import StatCard from './StatCard';
 import { getHoursLabel } from '@/utils/dateUtils';
+import { Statistics } from '@/types';
 
-const StatsPanel = () => {
+interface StatsPanelProps {
+  statistics?: Statistics | null;
+}
+
+const StatsPanel = ({ statistics: propStatistics }: StatsPanelProps) => {
   const { currentTheme } = useTheme();
-  const statistics = useChatStore(state => state.statistics);
+  const storeStatistics = useChatStore(state => state.statistics);
+  const statistics = propStatistics !== undefined ? propStatistics : storeStatistics;
 
   const mostActiveHour = useMemo(() => {
     if (!statistics) return 0;

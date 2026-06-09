@@ -1,16 +1,24 @@
 import { useMemo } from 'react';
 import { useTheme } from '@/hooks/useTheme';
 import { useChatStore } from '@/store/useChatStore';
+import { Statistics, ChatData } from '@/types';
 
 const COLORS = [
   '#F59E0B', '#EC4899', '#10B981', '#3B82F6', '#8B5CF6',
   '#F97316', '#EF4444', '#06B6D4', '#84CC16', '#6366F1'
 ];
 
-const SenderPie = () => {
+interface SenderPieProps {
+  statistics?: Statistics | null;
+  chatData?: ChatData | null;
+}
+
+const SenderPie = ({ statistics: propStatistics, chatData: propChatData }: SenderPieProps) => {
   const { currentTheme } = useTheme();
-  const statistics = useChatStore(state => state.statistics);
-  const chatData = useChatStore(state => state.chatData);
+  const storeStatistics = useChatStore(state => state.statistics);
+  const storeChatData = useChatStore(state => state.chatData);
+  const statistics = propStatistics !== undefined ? propStatistics : storeStatistics;
+  const chatData = propChatData !== undefined ? propChatData : storeChatData;
 
   const senderData = useMemo(() => {
     if (!statistics || !chatData) return [];
